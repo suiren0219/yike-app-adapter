@@ -78,6 +78,8 @@ jobs:
       - name: Run unit tests
         working-directory: common
         timeout-minutes: 45
+        env:
+          GRADLE_OPTS: -Dorg.gradle.internal.repository.max.retries=3 -Dorg.gradle.internal.repository.initial.backoff=3000
         run: gradle --no-daemon --stacktrace :module-qianji:testDebugUnitTest :module-widget:testDebugUnitTest
 
       - name: Build ARM64 release
