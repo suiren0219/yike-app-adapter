@@ -43,7 +43,7 @@ android {
     }
     defaultConfig {
         applicationId = "suiren.qianji"
-        versionName = "1.4.0"
+        versionName = "1.4.1"
         versionCode = versionName?.toVersionCode()
         val applicationIdFormat = applicationId!!.replace(oldChar = '.', newChar = '_')
         buildTypes {
@@ -90,7 +90,7 @@ android {
             abiFilters.clear()
             // 手机交付默认仅 ARM64；模拟器回归通过命令行单独选择 x86_64。
             abiFilters.addAll(
-                providers.gradleProperty("xiaoya.abi").orElse("arm64-v8a").get()
+                providers.gradleProperty("xiaoya.abi").orElse("arm64" + "-v8a").get()
                     .split(',').map { it.trim() }.filter { it.isNotEmpty() },
             )
         }

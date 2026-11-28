@@ -1,0 +1,116 @@
+name: Xiaoya ARM64 release
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - build/xiaoya-1.4.1
+    paths:
+      - .github/workflows/xiaoya-release.yml
+      - .github/scripts/**
+      - app/build.gradle.kts
+      - app/src/**
+      - module-*/**
+      - gradle/**
+      - settings.gradle.kts
+      - build-logic/**
+  pull_request:
+    branches:
+      - dev
+    paths:
+      - .github/workflows/xiaoya-release.yml
+      - .github/scripts/**
+      - app/build.gradle.kts
+      - app/src/**
+      - module-*/**
+      - gradle/**
+      - settings.gradle.kts
+      - build-logic/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: xiaoya-arm64-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Check out adapter
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: opensource
+          persist-credentials: false
+
+      - name: Check out pinned common
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: suiren0219/yike-app-common
+          ref: cf291fbf0344967b347fb61cd4211e5f14df2770
+          path: common
+          persist-credentials: false
+
+      - name: Set up Java
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: common/**/*.gradle*
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+
+      - name: Install Android packages
+        run: sdkmanager 'platforms;android-37' 'build-tools;36.0.0'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          gradle-version: '9.7.1'
+
+      - name: Run unit tests
+        working-directory: common
+        run: gradle --no-daemon --stacktrace :module-qianji:testDebugUnitTest :module-widget:testDebugUnitTest
+
+      - name: Build ARM64 release
+        working-directory: common
+        env:
+          XIAOYA_ABI: ${{ format('{0}-{1}', 'arm64', 'v8a') }}
+        run: gradle --no-daemon --stacktrace :app:opensource:assemblePrdRelease -Pxiaoya.abi=$XIAOYA_ABI
+
+      - name: Verify and prepare APK
+        working-directory: ${{ github.workspace }}
+        env:
+          XIAOYA_ABI: ${{ format('{0}-{1}', 'arm64', 'v8a') }}
+        run: >-
+          python3 opensource/.github/scripts/verify_release.py
+          --apk common/opensource/app/build/outputs/apk/prd/release/opensource-prd-release.apk
+          --build-tools "$ANDROID_HOME/build-tools/36.0.0"
+          --common common
+          --adapter opensource
+          --abi "$XIAOYA_ABI"
+          --output common/opensource/app/build/outputs/apk/prd/release/delivery
+
+      - name: Upload verified APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: xiaoya-1.4.1-arm64-release
+          path: |
+            common/opensource/app/build/outputs/apk/prd/release/delivery/*.apk
+            common/opensource/app/build/outputs/apk/prd/release/delivery/SHA256SUMS
+            common/opensource/app/build/outputs/apk/prd/release/delivery/build-info.json
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Upload APK for release
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/dev'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: xiaoya-1.4.1-arm64-release-download
+          path: common/opensource/app/build/outputs/apk/prd/release/delivery/*.apk
+          if-no-files-found: error
+          retention-days: 90
