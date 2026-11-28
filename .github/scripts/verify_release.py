@@ -52,11 +52,11 @@ def main():
         raise SystemExit('Invalid ABI name')
     expected_abis = {args.abi}
     apk = args.apk
-    badging = output(str(args.build_tools / 'aapt'), 'dump', 'badging', str(apk))
+    badging = output(str(args.build_tools / 'aapt2'), 'dump', 'badging', str(apk))
     package = re.search(r"^package: name='([^']+)' versionCode='([^']+)' versionName='([^']+)'", badging, re.M)
     if not package or package.groups() != ('suiren.qianji', '1040100', '1.4.1'):
         raise SystemExit('Unexpected APK package or version')
-    permissions = output(str(args.build_tools / 'aapt'), 'dump', 'permissions', str(apk))
+    permissions = output(str(args.build_tools / 'aapt2'), 'dump', 'permissions', str(apk))
     permission_names = set(re.findall(r"uses-permission(?:-sdk-\d+)?: name='([^']+)'", permissions))
     blocked = sorted(BLOCKED_PERMISSIONS & permission_names)
     if blocked:
