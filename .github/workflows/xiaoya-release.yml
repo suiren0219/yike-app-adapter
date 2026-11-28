@@ -77,10 +77,12 @@ jobs:
 
       - name: Run unit tests
         working-directory: common
+        timeout-minutes: 45
         run: gradle --no-daemon --stacktrace :module-qianji:testDebugUnitTest :module-widget:testDebugUnitTest
 
       - name: Build ARM64 release
         working-directory: common
+        timeout-minutes: 45
         env:
           XIAOYA_ABI: ${{ format('{0}-{1}', 'arm64', 'v8a') }}
         run: gradle --no-daemon --stacktrace :app:opensource:assemblePrdRelease -Pxiaoya.abi=$XIAOYA_ABI
