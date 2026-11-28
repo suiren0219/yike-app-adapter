@@ -49,7 +49,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: suiren0219/yike-app-common
-          ref: cf291fbf0344967b347fb61cd4211e5f14df2770
+          ref: build/xiaoya-1.4.1
           path: common
           persist-credentials: false
 
